@@ -1,0 +1,57 @@
+{
+  "pythonVersion": "3.10.22",
+  "licenses": {
+    "filename": "python-build-standalone-20261009.tar.gz",
+    "url": "https://codeload.github.com/astral-sh/python-build-standalone/tar.gz/refs/tags/20261009",
+    "size": 463915,
+    "sha256": "7c7a5d3948913c6b777bc4c45befc1d4014c1f63902863af207a65070ab6b57d"
+  },
+  "x64": {
+    "python": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.10.22%2B20261009-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "size": 29319438,
+      "sha256": "caa66b308e10f35b8114054df7d927903f971f631cfa3237b84c40d5d5f35549"
+    },
+    "wheels": [
+      {
+        "url": "https://files.pythonhosted.org/packages/36/3b/60cbd1f8e93aa25d1c669c649b7a655b0b5fb4c571858910ea9332678558/charset_normalizer-3.4.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+        "size": 153609,
+        "sha256": "9d1bb833febdff5c8927f922386db610b49db6e0d4f4ee29601d71e7c2694313"
+      },
+      {
+        "url": "https://files.pythonhosted.org/packages/5f/e9/a09476d436d0ff1402ac3867d933c61805ec2326c6ea557aeeac3825604e/pycryptodome-3.23.0-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "size": 2268954,
+        "sha256": "c8987bd3307a39bc03df5c8e0e3d8be0c4c3518b7f044b0f4c15d1aa78f52575"
+      },
+      {
+        "url": "https://files.pythonhosted.org/packages/f5/55/d465e9b89df1761674d8672bb3e4ae2c47033b01ec243964b6e334c6743f/lxml-6.0.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "size": 5157087,
+        "sha256": "71695772df6acea9f3c0e59e44ba8ac50c4f125217e84aab21074a1a55e7e5c9"
+      }
+    ]
+  },
+  "arm64": {
+    "python": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.10.22%2B20261009-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "size": 29712010,
+      "sha256": "ecbe978a7ecbeb3a9aed67bb5d161180701513b4fa8101037b2a3f1ac11e96be"
+    },
+    "wheels": [
+      {
+        "url": "https://files.pythonhosted.org/packages/5c/af/1f9d7f7faafe2ddfb6f72a2e07a548a629c61ad510fe60f9630309908fef/charset_normalizer-3.4.4-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+        "size": 148814,
+        "sha256": "4bd5d4137d500351a30687c2d3971758aac9a19208fc110ccb9d7188fbe709e8"
+      },
+      {
+        "url": "https://files.pythonhosted.org/packages/50/52/adaf4c8c100a8c49d2bd058e5b551f73dfd8cb89eb4911e25a0c469b6b4e/pycryptodome-3.23.0-cp37-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "size": 2182625,
+        "sha256": "67bd81fcbe34f43ad9422ee8fd4843c8e7198dd88dd3d40e6de42ee65fbe1490"
+      },
+      {
+        "url": "https://files.pythonhosted.org/packages/02/5a/a7d53b3291c324e0b6e48f3c797be63836cc52156ddf8f33cd72aac78866/lxml-6.0.2-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "size": 4999961,
+        "sha256": "f952dacaa552f3bb8834908dddd500ba7d508e6ea6eb8c52eb2d28f48ca06a31"
+      }
+    ]
+  }
+}

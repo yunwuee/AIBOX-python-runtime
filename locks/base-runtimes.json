@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "runtimeApi": 1,
+  "targets": {
+    "android-arm64-v8a": {
+      "system": "android", "abi": "arm64-v8a", "pythonVersion": "3.10.15",
+      "url": "https://github.com/yunwuee/AIBOX-python-runtime/releases/download/runtime-inputs-v1/aibox-python-android-arm64-v8a.zip",
+      "size": 10982042, "sha256": "a58138201be2a78bbef501c6db1e8033ed555d394bd14d848819e28836a7b7eb"
+    },
+    "android-armeabi-v7a": {
+      "system": "android", "abi": "armeabi-v7a", "pythonVersion": "3.10.15",
+      "url": "https://github.com/yunwuee/AIBOX-python-runtime/releases/download/runtime-inputs-v1/aibox-python-android-armeabi-v7a.zip",
+      "size": 10383518, "sha256": "cbdd8d9d1271da1a0adf6d89bcb297db89549287dca8e171dcb7aa42f95b2ebf"
+    },
+    "android-x86_64": {
+      "system": "android", "abi": "x86_64", "pythonVersion": "3.10.15",
+      "url": "https://github.com/yunwuee/AIBOX-python-runtime/releases/download/runtime-inputs-v1/aibox-python-android-x86_64.zip",
+      "size": 11181494, "sha256": "c35f1f663b4c652dc176efa096e3b6bcb4a71ffbaf95201e690b5fe7876b384e"
+    },
+    "windows-x64": {
+      "system": "windows", "abi": "x64", "pythonVersion": "3.10.11",
+      "url": "https://github.com/yunwuee/AIBOX-python-runtime/releases/download/runtime-inputs-v1/aibox-python-windows-x64.zip",
+      "size": 15013823, "sha256": "e3edf34aa50dad030f5243a4c2b8821841170b8a5ac54f9dc150ec8b7f2538c8"
+    },
+    "linux-x64": {
+      "system": "linux", "abi": "x64", "pythonVersion": "3.10.22",
+      "url": "https://github.com/yunwuee/AIBOX-python-runtime/releases/download/runtime-inputs-v1/aibox-python-linux-x64.zip",
+      "size": 36159334, "sha256": "52ac684decf4b501a6aeee3af07e55e43db40d0221fa562cc4fc19a21f998125"
+    },
+    "linux-arm64": {
+      "system": "linux", "abi": "arm64", "pythonVersion": "3.10.22",
+      "url": "https://github.com/yunwuee/AIBOX-python-runtime/releases/download/runtime-inputs-v1/aibox-python-linux-arm64.zip",
+      "size": 36202576, "sha256": "7ca83d4cb890c24a7e1ec932eee7d149cd66c3cc75bfe7c9076652416f886fb1"
+    },
+    "ios-universal": {
+      "system": "ios", "abi": "universal", "pythonVersion": "3.10.20",
+      "url": "https://github.com/yunwuee/AIBOX-python-runtime/releases/download/runtime-inputs-v1/aibox-python-ios-universal.zip",
+      "size": 2646044, "sha256": "2d6080de8e0e7adf47912e2083c957bcaec9cd6fb7085bc1ed94a88a02a90ee8"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+/.cache/
+/dist/
+/build/
+__pycache__/
+*.py[cod]
+.venv/
+*.apk
+*.ipa
+*.jks
+*.keystore
+.env
