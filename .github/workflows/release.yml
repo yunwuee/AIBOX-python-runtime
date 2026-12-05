@@ -56,7 +56,7 @@ jobs:
           - target: linux-arm64
             runner: ubuntu-24.04-arm
           - target: ios-universal
-            runner: macos-14
+            runner: macos-15
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
