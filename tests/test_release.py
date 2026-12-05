@@ -46,7 +46,7 @@ class ReleaseTests(unittest.TestCase):
 
 
 class PublishTests(unittest.TestCase):
-    def test_new_draft_is_looked_up_by_id_before_its_tag_exists(self):
+    def test_new_draft_uses_create_response_when_list_has_not_refreshed(self):
         import release
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp:
@@ -54,26 +54,36 @@ class PublishTests(unittest.TestCase):
             (root / 'python-plugin-manifest.json').write_text(json.dumps({'version': '1.0.42', 'sourceCommit': 'a' * 40}))
             for index in range(12):
                 (root / ('asset-' + str(index) + '.zip')).write_bytes(b'fixture')
-            created = False
             assets = []
+            calls = []
+            remote = dict(id=42, tag_name='v1.0.42', draft=True, assets=assets)
+            endpoint = 'repos/' + release.build.CONFIG['repository'] + '/releases'
             def api(*args):
-                nonlocal created
+                calls.append(args)
                 if args[:2] == ('release', 'create'):
-                    created = True
-                    return ''
-                if args[:2] == ('release', 'upload'):
-                    path = Path(args[3])
+                    return 'https://github.com/example/releases/tag/v1.0.42'
+                if args[:3] == ('api', '--method', 'POST'):
+                    if args[3] == endpoint:
+                        return json.dumps(remote)
+                    self.assertIn('/releases/42/assets?name=', args[3])
+                    path = Path(args[args.index('--input') + 1])
                     assets.append(dict(name=path.name, state='uploaded', size=path.stat().st_size,
                                        digest='sha256:' + release.build.file_hash(path)))
-                    return ''
-                if args[:2] == ('release', 'edit'):
-                    return ''
-                self.assertNotIn('/releases/tags/', args[1])
-                data = dict(id=42, tag_name='v1.0.42', draft=True, assets=assets)
-                return json.dumps(([data] if created else []) if '?' in args[1] else data)
+                    return json.dumps(assets[-1])
+                if args[:3] == ('api', '--method', 'PATCH'):
+                    self.assertEqual(args[3], endpoint + '/42')
+                    remote['draft'] = False
+                    return json.dumps(remote)
+                self.assertEqual(args[0], 'api')
+                if args[1] == endpoint + '?per_page=100':
+                    return '[]'
+                self.assertEqual(args[1], endpoint + '/42')
+                return json.dumps(remote)
             with patch.object(release, 'gh', side_effect=api):
                 release.publish(root, '1.0.42', 'a' * 40)
-            self.assertTrue(created)
+            self.assertFalse(remote['draft'])
+            self.assertEqual(sum(call == ('api', endpoint + '?per_page=100') for call in calls), 1)
+            self.assertFalse(any(call[0] == 'release' for call in calls))
 
     def test_retries_starter_assets_only_in_unpublished_drafts(self):
         import release
@@ -97,12 +107,12 @@ class PublishTests(unittest.TestCase):
                     if args[:3] == ('api', '--method', 'DELETE'):
                         assets.pop('asset-0.zip')
                         return ''
-                    if args[:2] == ('release', 'upload'):
-                        path = Path(args[3])
+                    if args[:3] == ('api', '--method', 'POST'):
+                        path = Path(args[args.index('--input') + 1])
                         assets[path.name] = dict(name=path.name, size=path.stat().st_size,
                                                 digest='sha256:' + release.build.file_hash(path), state='uploaded')
                         return ''
-                    if args[:2] == ('release', 'edit'):
+                    if args[:3] == ('api', '--method', 'PATCH'):
                         return ''
                     value = dict(remote, assets=list(assets.values()))
                     return json.dumps([value] if '?' in args[1] else value)

@@ -74,7 +74,7 @@ def assemble(source, output, version, commit):
 
 
 def gh(*args):
-    return subprocess.check_output(['gh', *map(str, args)], text=True)
+    return subprocess.check_output(['gh', *map(str, args)], text=True, encoding='utf-8')
 
 
 def publish(directory, version, commit):
@@ -96,10 +96,11 @@ def publish(directory, version, commit):
                          'Android 三种架构、Windows x64、Linux x64/ARM64 和 iOS 资源包均构建并检查成功。'
                          '修改 python/worker.py 后推送 main 可自动生成后续版本。客户端按系统及架构下载并在本机运行，支持离线复用。'
                          '\n\niOS 解释器和原生扩展继续由主应用签名，资源包不含可下载的 Mach-O。\n', encoding='utf-8')
-        gh('release', 'create', tag, '-R', repo, '--target', commit, '--draft', '--latest=false',
-           '--title', 'Python 插件 ' + version, '--notes-file', notes)
-        release = next(item for item in json.loads(gh('api', f'repos/{repo}/releases?per_page=100'))
-                       if item['tag_name'] == tag)
+        metadata = directory.parent / 'release-metadata.json'
+        metadata.write_bytes(build.json_bytes(dict(tag_name=tag, target_commitish=commit,
+                                                   name='Python 插件 ' + version, draft=True,
+                                                   make_latest='false', body=notes.read_text(encoding='utf-8'))))
+        release = json.loads(gh('api', '--method', 'POST', f'repos/{repo}/releases', '--input', metadata))
     assets = {asset['name']: asset for asset in release['assets']}
     for path in files:
         asset = assets.get(path.name)
@@ -112,7 +113,9 @@ def publish(directory, version, commit):
         else:
             if not release['draft']:
                 raise ValueError('Published release is incomplete; refusing mutation')
-            gh('release', 'upload', tag, path, '-R', repo)
+            gh('api', '--method', 'POST',
+               f'https://uploads.github.com/repos/{repo}/releases/{release["id"]}/assets?name={path.name}',
+               '--input', path, '-H', 'Content-Type: application/octet-stream')
     final = json.loads(gh('api', f'repos/{repo}/releases/{release["id"]}'))
     if set(asset['name'] for asset in final['assets']) != {path.name for path in files}:
         raise ValueError('Remote release asset set does not match the verified build')
@@ -121,7 +124,8 @@ def publish(directory, version, commit):
         if asset['state'] != 'uploaded' or asset['size'] != path.stat().st_size or asset.get('digest') != 'sha256:' + build.file_hash(path):
             raise ValueError('Remote asset verification failed: ' + path.name)
     if final['draft']:
-        gh('release', 'edit', tag, '-R', repo, '--draft=false', '--latest')
+        gh('api', '--method', 'PATCH', f'repos/{repo}/releases/{release["id"]}',
+           '-F', 'draft=false', '-f', 'make_latest=true')
     print(f'https://github.com/{repo}/releases/tag/{tag}')
 
 
