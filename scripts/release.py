@@ -98,10 +98,14 @@ def publish(directory, version, commit):
                          '\n\niOS 解释器和原生扩展继续由主应用签名，资源包不含可下载的 Mach-O。\n', encoding='utf-8')
         gh('release', 'create', tag, '-R', repo, '--target', commit, '--draft', '--latest=false',
            '--title', 'Python 插件 ' + version, '--notes-file', notes)
-        release = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))
+        release = next(item for item in json.loads(gh('api', f'repos/{repo}/releases?per_page=100'))
+                       if item['tag_name'] == tag)
     assets = {asset['name']: asset for asset in release['assets']}
     for path in files:
         asset = assets.get(path.name)
+        if asset and release['draft'] and asset.get('state') == 'starter':
+            gh('api', '--method', 'DELETE', f'repos/{repo}/releases/assets/{asset["id"]}')
+            asset = None
         if asset:
             if asset['size'] != path.stat().st_size or asset.get('digest') != 'sha256:' + build.file_hash(path):
                 raise ValueError('Published asset differs; refusing overwrite: ' + path.name)
@@ -109,7 +113,7 @@ def publish(directory, version, commit):
             if not release['draft']:
                 raise ValueError('Published release is incomplete; refusing mutation')
             gh('release', 'upload', tag, path, '-R', repo)
-    final = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))
+    final = json.loads(gh('api', f'repos/{repo}/releases/{release["id"]}'))
     if set(asset['name'] for asset in final['assets']) != {path.name for path in files}:
         raise ValueError('Remote release asset set does not match the verified build')
     for path in files:

@@ -45,5 +45,76 @@ class ReleaseTests(unittest.TestCase):
                 release.assemble(root, root / 'wrong', '1.0.42', 'a' * 40)
 
 
+class PublishTests(unittest.TestCase):
+    def test_new_draft_is_looked_up_by_id_before_its_tag_exists(self):
+        import release
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'python-plugin-manifest.json').write_text(json.dumps({'version': '1.0.42', 'sourceCommit': 'a' * 40}))
+            for index in range(12):
+                (root / ('asset-' + str(index) + '.zip')).write_bytes(b'fixture')
+            created = False
+            assets = []
+            def api(*args):
+                nonlocal created
+                if args[:2] == ('release', 'create'):
+                    created = True
+                    return ''
+                if args[:2] == ('release', 'upload'):
+                    path = Path(args[3])
+                    assets.append(dict(name=path.name, state='uploaded', size=path.stat().st_size,
+                                       digest='sha256:' + release.build.file_hash(path)))
+                    return ''
+                if args[:2] == ('release', 'edit'):
+                    return ''
+                self.assertNotIn('/releases/tags/', args[1])
+                data = dict(id=42, tag_name='v1.0.42', draft=True, assets=assets)
+                return json.dumps(([data] if created else []) if '?' in args[1] else data)
+            with patch.object(release, 'gh', side_effect=api):
+                release.publish(root, '1.0.42', 'a' * 40)
+            self.assertTrue(created)
+
+    def test_retries_starter_assets_only_in_unpublished_drafts(self):
+        import release
+        from unittest.mock import patch
+        for draft in (True, False):
+            with self.subTest(draft=draft), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / 'python-plugin-manifest.json').write_text(json.dumps({'version': '1.0.42', 'sourceCommit': 'a' * 40}))
+                for index in range(12):
+                    (root / ('asset-' + str(index) + '.zip')).write_bytes(b'fixture')
+                files = {path.name: path for path in root.iterdir()}
+                assets = {name: dict(id=index, name=name, size=path.stat().st_size,
+                                    digest='sha256:' + release.build.file_hash(path), state='uploaded')
+                          for index, (name, path) in enumerate(files.items())}
+                starter = assets['asset-0.zip']
+                starter.update(size=0, digest=None, state='starter')
+                remote = dict(id=42, tag_name='v1.0.42', draft=draft)
+                calls = []
+                def api(*args):
+                    calls.append(args)
+                    if args[:3] == ('api', '--method', 'DELETE'):
+                        assets.pop('asset-0.zip')
+                        return ''
+                    if args[:2] == ('release', 'upload'):
+                        path = Path(args[3])
+                        assets[path.name] = dict(name=path.name, size=path.stat().st_size,
+                                                digest='sha256:' + release.build.file_hash(path), state='uploaded')
+                        return ''
+                    if args[:2] == ('release', 'edit'):
+                        return ''
+                    value = dict(remote, assets=list(assets.values()))
+                    return json.dumps([value] if '?' in args[1] else value)
+                with patch.object(release, 'gh', side_effect=api):
+                    if draft:
+                        release.publish(root, '1.0.42', 'a' * 40)
+                        self.assertTrue(any(call[:3] == ('api', '--method', 'DELETE') for call in calls))
+                    else:
+                        with self.assertRaises(ValueError):
+                            release.publish(root, '1.0.42', 'a' * 40)
+                        self.assertFalse(any(call[:3] == ('api', '--method', 'DELETE') for call in calls))
+
+
 if __name__ == '__main__':
     unittest.main()
