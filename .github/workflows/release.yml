@@ -1,0 +1,103 @@
+name: Build and release Python plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Determine plugin version
+        id: version
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+          line = json.loads(Path('runtime.json').read_text())['versionLine']
+          version = line + '.' + os.environ['GITHUB_RUN_NUMBER']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('version=' + version + '\n')
+      - name: Test Python protocol and build integrity
+        run: python -B -m unittest discover -s tests -v
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: android-arm64-v8a
+            runner: ubuntu-24.04
+          - target: android-armeabi-v7a
+            runner: ubuntu-24.04
+          - target: android-x86_64
+            runner: ubuntu-24.04
+          - target: windows-x64
+            runner: windows-2022
+          - target: linux-x64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+          - target: ios-universal
+            runner: macos-14
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: python-runtime-base-${{ matrix.target }}-${{ hashFiles('locks/base-runtimes.json') }}
+      - name: Build locked native runtime with current Python code
+        run: python -B scripts/build.py --target ${{ matrix.target }} --version ${{ needs.test.outputs.version }} --commit ${{ github.sha }}
+      - name: Check platform payload and run the packaged worker
+        run: python -B scripts/smoke.py --target ${{ matrix.target }} --input dist/${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-${{ matrix.target }}
+          path: dist/${{ matrix.target }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [test, build]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plugin-*
+          path: dist
+      - name: Verify all seven targets and assemble release
+        run: python -B scripts/release.py assemble --input dist --output build/release --version ${{ needs.test.outputs.version }} --commit ${{ github.sha }}
+      - name: Upload, verify and publish complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B scripts/release.py publish --output build/release --version ${{ needs.test.outputs.version }} --commit ${{ github.sha }}
